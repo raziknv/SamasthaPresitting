@@ -17,18 +17,20 @@
     country: $("country"), chapter: $("chapter"), region: $("region"),
     division: $("division"), unit: $("unit"),
   };
-  const wrap = { chapter: $("chapterWrap"), division: $("divisionWrap"), icfNo: $("icfNoWrap") };
+  const wrap = {
+    chapter: $("chapterWrap"), division: $("divisionWrap"), icfNo: $("icfNoWrap"),
+    unit: $("unitWrap"), position: $("positionWrap"),
+  };
+  const shown = (w) => !w.classList.contains("hidden");
+  const setShown = (w, on) => w.classList.toggle("hidden", !on);
 
   if (!configured) $("configWarn").classList.remove("hidden");
 
   // ---------- helpers ----------
-  const titleCase = (s) => s; // values are shown exactly as in the master list
   function fill(select, values, placeholder) {
     select.innerHTML = "";
-    const ph = new Option(placeholder, "");
-    ph.disabled = false;
-    select.add(ph);
-    values.forEach((v) => select.add(new Option(v === "" ? "— ഡിവിഷൻ ഇല്ല / No division —" : titleCase(v), v === "" ? "__none__" : v)));
+    select.add(new Option(placeholder, ""));
+    values.forEach((v) => select.add(new Option(v === "" ? "— ഡിവിഷൻ ഇല്ല / No division —" : v, v === "" ? "__none__" : v)));
     select.value = "";
     select.disabled = values.length === 0;
   }
@@ -36,65 +38,72 @@
   const realKeys = (o) => keys(o).filter((k) => k !== "");
   const val = (select) => (select.value === "__none__" ? "" : select.value);
 
+  // ICF member? "yes" → full hierarchy + position. "no" / not answered → only country + region.
+  const isMember = () => form.has_icf_membership.value === "yes";
+
   // ---------- cascade ----------
   fill(el.country, keys(H), "രാജ്യം തിരഞ്ഞെടുക്കുക · Select country");
   fill(el.region, [], "റീജിയൻ · Select region");
   fill(el.unit, [], "യൂണിറ്റ് · Select unit");
 
   function chaptersNode() { return H[el.country.value] || null; }
+  // All regions of the country, across every chapter (used when chapter isn't asked)
+  function allRegions() {
+    const c = chaptersNode(); const out = {};
+    keys(c).forEach((ch) => Object.assign(out, c[ch]));
+    return out;
+  }
+  // Which chapter a region belongs to (region names are unique within a country)
+  function chapterOfRegion(region) {
+    const c = chaptersNode();
+    return keys(c).find((ch) => c[ch] && region in c[ch]) || "";
+  }
   function regionsNode() {
     const c = chaptersNode(); if (!c) return null;
-    if (!wrap.chapter.classList.contains("hidden")) return el.chapter.value ? c[el.chapter.value] : null;
-    return c[""] || c[keys(c)[0]];
+    if (shown(wrap.chapter)) return el.chapter.value ? c[el.chapter.value] : null;
+    return allRegions();
   }
   function divisionsNode() { const r = regionsNode(); return r && el.region.value ? r[el.region.value] : null; }
   function unitsList() {
     const d = divisionsNode(); if (!d) return [];
-    if (!wrap.division.classList.contains("hidden")) {
-      if (!el.division.value) return [];
-      return d[val(el.division)] || [];
-    }
+    if (shown(wrap.division)) return el.division.value ? d[val(el.division)] || [] : [];
     return d[""] || d[keys(d)[0]] || [];
   }
 
   function onCountry() {
-    const c = chaptersNode();
-    const chapters = realKeys(c);
-    if (c && chapters.length) {
-      wrap.chapter.classList.remove("hidden");
+    const chapters = realKeys(chaptersNode());
+    if (isMember() && chapters.length) {
+      setShown(wrap.chapter, true);
       fill(el.chapter, chapters, "ചാപ്റ്റർ · Select chapter");
     } else {
-      wrap.chapter.classList.add("hidden");
+      setShown(wrap.chapter, false);
       fill(el.chapter, [], "");
     }
     onChapter();
   }
   function onChapter() {
-    const r = regionsNode();
-    fill(el.region, keys(r), "റീജിയൻ · Select region");
+    fill(el.region, keys(regionsNode()).sort(), "റീജിയൻ · Select region");
     onRegion();
   }
   function onRegion() {
     const d = divisionsNode();
-    const divs = keys(d);
-    const hasDivisions = realKeys(d).length > 0;
-    if (hasDivisions) {
-      wrap.division.classList.remove("hidden");
+    if (isMember() && realKeys(d).length > 0) {
+      setShown(wrap.division, true);
       // "" (no division) is kept as an explicit choice if a region mixes both
-      fill(el.division, divs.sort((a, b) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b))), "ഡിവിഷൻ · Select division");
+      fill(el.division, keys(d).sort((a, b) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b))), "ഡിവിഷൻ · Select division");
     } else {
-      wrap.division.classList.add("hidden");
+      setShown(wrap.division, false);
       fill(el.division, [], "");
     }
-    renumber();
     onDivision();
   }
-  function onDivision() { fill(el.unit, unitsList(), "യൂണിറ്റ് · Select unit"); }
+  function onDivision() { fill(el.unit, unitsList(), "യൂണിറ്റ് · Select unit"); renumber(); }
 
   function renumber() {
-    const divShown = !wrap.division.classList.contains("hidden");
-    $("unitNum").textContent = divShown ? "9" : "8";
-    $("posNum").textContent = divShown ? "10" : "9";
+    let n = 7; // 6 = country, 7 = region
+    if (shown(wrap.division)) $("divNum").textContent = ++n;
+    if (shown(wrap.unit)) $("unitNum").textContent = ++n;
+    if (shown(wrap.position)) $("posNum").textContent = ++n;
   }
 
   el.country.addEventListener("change", onCountry);
@@ -103,11 +112,29 @@
   el.division.addEventListener("change", onDivision);
 
   // ---------- ICF membership toggle ----------
+  function applyMembership() {
+    const yes = isMember();
+    setShown(wrap.icfNo, yes);
+    setShown(wrap.unit, yes);
+    setShown(wrap.position, yes);
+    $("countryMl").textContent = yes ? "ഐസിഎഫ് മെമ്പർഷിപ്പ് രാജ്യം" : "രാജ്യം";
+    $("countryEn").textContent = yes ? "ICF membership country" : "Country";
+    ["chapter", "division", "unit", "position", "icf_membership_no"].forEach((f) => setInvalid(f, false));
+
+    // Rebuild the lists but keep the country + region already chosen
+    const region = el.region.value;
+    onCountry();
+    if (region) {
+      if (shown(wrap.chapter)) { el.chapter.value = chapterOfRegion(region); onChapter(); }
+      el.region.value = region;
+      onRegion();
+    }
+    renumber();
+  }
   form.querySelectorAll('input[name="has_icf_membership"]').forEach((r) =>
     r.addEventListener("change", () => {
-      const yes = form.has_icf_membership.value === "yes";
-      wrap.icfNo.classList.toggle("hidden", !yes);
-      if (yes) $("icf_membership_no").focus();
+      applyMembership();
+      if (isMember()) $("icf_membership_no").focus();
     })
   );
 
@@ -147,19 +174,21 @@
     const has = form.has_icf_membership.value;
     const phone = clean($("whatsapp").value);
     const digits = phone.replace(/\D/g, "");
+    const member = has === "yes";
     const data = {
       samastha_membership_no: clean($("samastha_membership_no").value),
       name: clean($("name").value),
       whatsapp: phone,
       mekhala: clean($("mekhala").value),
-      has_icf_membership: has === "yes",
-      icf_membership_no: has === "yes" ? clean($("icf_membership_no").value) : null,
+      has_icf_membership: member,
+      icf_membership_no: member ? clean($("icf_membership_no").value) : null,
       country: el.country.value,
-      chapter: wrap.chapter.classList.contains("hidden") ? null : el.chapter.value,
+      // Chapter is asked only from ICF members; for others it's filled in from the region (Saudi only)
+      chapter: shown(wrap.chapter) ? el.chapter.value : (chapterOfRegion(el.region.value) || null),
       region: el.region.value,
-      division: wrap.division.classList.contains("hidden") ? null : (val(el.division) || null),
-      unit: el.unit.value,
-      position: clean(positionValue()),
+      division: member && shown(wrap.division) ? (val(el.division) || null) : null,
+      unit: member ? el.unit.value : null,
+      position: member ? clean(positionValue()) : null,
     };
     const checks = [
       setInvalid("samastha_membership_no", !data.samastha_membership_no),
@@ -167,13 +196,13 @@
       setInvalid("whatsapp", !/^\+?[\d\s\-()]+$/.test(phone) || digits.length < 8 || digits.length > 15),
       setInvalid("mekhala", !data.mekhala),
       setInvalid("has_icf_membership", !has),
-      setInvalid("icf_membership_no", has === "yes" && !data.icf_membership_no),
+      setInvalid("icf_membership_no", member && !data.icf_membership_no),
       setInvalid("country", !data.country),
-      setInvalid("chapter", data.chapter !== null && !data.chapter),
+      setInvalid("chapter", shown(wrap.chapter) && !el.chapter.value),
       setInvalid("region", !data.region),
-      setInvalid("division", !wrap.division.classList.contains("hidden") && !el.division.value),
-      setInvalid("unit", !data.unit),
-      setInvalid("position", !data.position || data.position === "__other__"),
+      setInvalid("division", member && shown(wrap.division) && !el.division.value),
+      setInvalid("unit", member && !data.unit),
+      setInvalid("position", member && (!data.position || data.position === "__other__")),
     ];
     return checks.every(Boolean) ? data : null;
   }
@@ -230,9 +259,10 @@
       ["വാട്സ്ആപ്പ്", d.whatsapp],
       ["രാജ്യം", d.country + (d.chapter ? " · " + d.chapter : "")],
       ["റീജിയൻ", d.region + (d.division ? " · " + d.division : "")],
+      ["ഐസിഎഫ് നമ്പർ", d.icf_membership_no],
       ["യൂണിറ്റ്", d.unit],
       ["സ്ഥാനം", d.position],
-    ];
+    ].filter(([, v]) => v);
     const box = $("summary");
     box.innerHTML = "";
     rows.forEach(([k, v]) => {
@@ -250,7 +280,7 @@
     form.reset();
     wrap.icfNo.classList.add("hidden");
     if (posOther && posSelect) posOther.classList.add("hidden");
-    onCountry();
+    applyMembership();
     $("successBox").classList.add("hidden");
     form.classList.remove("hidden");
     window.scrollTo({ top: 0 });
