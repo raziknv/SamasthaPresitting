@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin — Ulama Sammelanam Pre-Sitting</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <!-- ===== Login ===== -->
+  <section id="loginView" class="login hidden">
+    <div class="card">
+      <h1>Admin login</h1>
+      <p class="muted">സമസ്ത ഉലമ സമ്മേളനം · പ്രീ സിറ്റിംഗ് രജിസ്ട്രേഷൻ</p>
+      <div id="loginError" class="alert error hidden"></div>
+      <form id="loginForm">
+        <div class="field"><label for="email">Email</label><input type="email" id="email" autocomplete="username" required></div>
+        <div class="field"><label for="password">Password</label><input type="password" id="password" autocomplete="current-password" required></div>
+        <button class="btn block" id="loginBtn">Sign in</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== Dashboard ===== -->
+  <section id="dashView" class="hidden">
+    <header class="topbar">
+      <div>
+        <div class="tb-title">Pre-Sitting Registrations</div>
+        <div class="tb-sub">സമസ്ത ഉലമ സമ്മേളനം · പ്രവാസി ഉസ്താദുമാർ</div>
+      </div>
+      <div class="tb-actions">
+        <span id="whoami" class="who"></span>
+        <button class="btn ghost small" id="refreshBtn" title="Reload data">↻ Refresh</button>
+        <button class="btn ghost small" id="logoutBtn">Sign out</button>
+      </div>
+    </header>
+
+    <main class="dash">
+      <div class="stats">
+        <div class="stat"><div class="stat-v" id="sTotal">0</div><div class="stat-l">Total registrations</div></div>
+        <div class="stat"><div class="stat-v" id="sToday">0</div><div class="stat-l">Today</div></div>
+        <div class="stat"><div class="stat-v" id="sIcf">0</div><div class="stat-l">With ICF membership</div></div>
+        <div class="stat"><div class="stat-v" id="sCountries">0</div><div class="stat-l">Countries</div></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h">By country</div>
+        <div id="byCountry" class="bars"></div>
+      </div>
+
+      <div class="panel">
+        <div class="filters">
+          <input type="search" id="fSearch" placeholder="Search name, membership no, WhatsApp, mekhala…">
+          <select id="fCountry"></select>
+          <select id="fChapter"></select>
+          <select id="fRegion"></select>
+          <select id="fDivision"></select>
+          <select id="fUnit"></select>
+          <select id="fPosition"></select>
+          <select id="fIcf">
+            <option value="">ICF membership: all</option>
+            <option value="yes">Has ICF membership</option>
+            <option value="no">No ICF membership</option>
+          </select>
+          <button class="btn ghost small" id="clearBtn">Clear filters</button>
+        </div>
+        <div class="toolbar">
+          <div id="countLabel" class="muted"></div>
+          <div class="tb-actions">
+            <button class="btn small" id="exportBtn">⬇ Export to Excel</button>
+          </div>
+        </div>
+        <div id="dashError" class="alert error hidden"></div>
+        <div class="table-wrap">
+          <table id="tbl">
+            <thead>
+              <tr>
+                <th data-sort="created_at">Date</th>
+                <th data-sort="samastha_membership_no">Membership No</th>
+                <th data-sort="name">Name</th>
+                <th data-sort="whatsapp">WhatsApp</th>
+                <th data-sort="mekhala">Mekhala</th>
+                <th data-sort="icf_membership_no">ICF No</th>
+                <th data-sort="country">Country</th>
+                <th data-sort="chapter">Chapter</th>
+                <th data-sort="region">Region</th>
+                <th data-sort="division">Division</th>
+                <th data-sort="unit">Unit</th>
+                <th data-sort="position">Position</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div id="empty" class="empty hidden">No registrations match.</div>
+        </div>
+        <div class="pager">
+          <button class="btn ghost small" id="prevBtn">‹ Prev</button>
+          <span id="pageLabel" class="muted"></span>
+          <button class="btn ghost small" id="nextBtn">Next ›</button>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <div id="loading" class="loading">Loading…</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

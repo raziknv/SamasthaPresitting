@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>സമസ്ത ഉലമ സമ്മേളനം — പ്രവാസി ഉസ്താദുമാർക്കുള്ള പ്രീ സിറ്റിംഗ്</title>
+  <meta name="description" content="Samastha Ulama Sammelanam — Pre-sitting registration for Pravasi Ustads">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="kicker">Registration · രജിസ്ട്രേഷൻ</div>
+    <h1>സമസ്ത ഉലമ സമ്മേളനം</h1>
+    <p>പ്രവാസി ഉസ്താദുമാർക്കുള്ള പ്രീ സിറ്റിംഗ്</p>
+  </header>
+
+  <main class="wrap">
+    <div class="card">
+      <div id="configWarn" class="alert warn hidden">
+        Setup pending: add your Supabase URL and anon key in <code>js/config.js</code>.
+      </div>
+
+      <form id="regForm" novalidate>
+        <div id="formError" class="alert error hidden" role="alert"></div>
+
+        <div class="section-title">വ്യക്തി വിവരങ്ങൾ · Personal details</div>
+
+        <div class="field" data-field="samastha_membership_no">
+          <label for="samastha_membership_no"><span class="num">1</span>മെമ്പർഷിപ്പ് നമ്പർ <span class="req">*</span>
+            <span class="en">Samastha membership number</span></label>
+          <input type="text" id="samastha_membership_no" name="samastha_membership_no" maxlength="50" autocomplete="off" required>
+          <div class="err">മെമ്പർഷിപ്പ് നമ്പർ നൽകുക</div>
+        </div>
+
+        <div class="field" data-field="name">
+          <label for="name"><span class="num">2</span>പേര് <span class="req">*</span>
+            <span class="en">Full name</span></label>
+          <input type="text" id="name" name="name" maxlength="150" autocomplete="name" required>
+          <div class="err">പേര് നൽകുക</div>
+        </div>
+
+        <div class="field" data-field="whatsapp">
+          <label for="whatsapp"><span class="num">3</span>സമസ്തയുടെ മെമ്പർഷിപ്പിന് നൽകിയ വാട്സ്ആപ്പ് നമ്പർ <span class="req">*</span>
+            <span class="en">WhatsApp number given for Samastha membership</span></label>
+          <input type="tel" id="whatsapp" name="whatsapp" maxlength="25" inputmode="tel" placeholder="+91 9XXXXXXXXX" autocomplete="tel" required>
+          <div class="hint">കൺട്രി കോഡ് സഹിതം · Include country code</div>
+          <div class="err">ശരിയായ വാട്സ്ആപ്പ് നമ്പർ നൽകുക (കൺട്രി കോഡ് സഹിതം)</div>
+        </div>
+
+        <div class="field" data-field="mekhala">
+          <label for="mekhala"><span class="num">4</span>മേഖല <span class="req">*</span>
+            <span class="en">Mekhala</span></label>
+          <input type="text" id="mekhala" name="mekhala" maxlength="150" required>
+          <div class="err">മേഖല നൽകുക</div>
+        </div>
+
+        <div class="section-title">ഐസിഎഫ് വിവരങ്ങൾ · ICF details</div>
+
+        <div class="field" data-field="has_icf_membership">
+          <span class="label"><span class="num">5</span>ഐസിഎഫ് മെമ്പർഷിപ്പ് നമ്പർ ഉണ്ടോ? <span class="req">*</span>
+            <span class="en">Do you have an ICF membership number?</span></span>
+          <div class="choice">
+            <label><input type="radio" name="has_icf_membership" value="yes"> ഉണ്ട് · Yes</label>
+            <label><input type="radio" name="has_icf_membership" value="no"> ഇല്ല · No</label>
+          </div>
+          <div class="err">ഒന്ന് തിരഞ്ഞെടുക്കുക</div>
+        </div>
+
+        <div class="field hidden" data-field="icf_membership_no" id="icfNoWrap">
+          <label for="icf_membership_no">ഉണ്ടെങ്കിൽ, ഐസിഎഫ് മെമ്പർഷിപ്പ് നമ്പർ <span class="req">*</span>
+            <span class="en">ICF membership number</span></label>
+          <input type="text" id="icf_membership_no" name="icf_membership_no" maxlength="50" autocomplete="off">
+          <div class="err">ഐസിഎഫ് മെമ്പർഷിപ്പ് നമ്പർ നൽകുക</div>
+        </div>
+
+        <div class="field" data-field="country">
+          <label for="country"><span class="num">6</span>ഐസിഎഫ് മെമ്പർഷിപ്പ് രാജ്യം <span class="req">*</span>
+            <span class="en">ICF membership country</span></label>
+          <select id="country" name="country" required></select>
+          <div class="err">രാജ്യം തിരഞ്ഞെടുക്കുക</div>
+        </div>
+
+        <div class="field hidden" data-field="chapter" id="chapterWrap">
+          <label for="chapter">ചാപ്റ്റർ <span class="req">*</span>
+            <span class="en">Chapter</span></label>
+          <select id="chapter" name="chapter"></select>
+          <div class="err">ചാപ്റ്റർ തിരഞ്ഞെടുക്കുക</div>
+        </div>
+
+        <div class="field" data-field="region">
+          <label for="region"><span class="num">7</span>റീജിയൻ <span class="req">*</span>
+            <span class="en">Region</span></label>
+          <select id="region" name="region" required disabled></select>
+          <div class="err">റീജിയൻ തിരഞ്ഞെടുക്കുക</div>
+        </div>
+
+        <div class="field hidden" data-field="division" id="divisionWrap">
+          <label for="division"><span class="num">8</span>ഡിവിഷൻ <span class="req">*</span>
+            <span class="en">Division</span></label>
+          <select id="division" name="division"></select>
+          <div class="err">ഡിവിഷൻ തിരഞ്ഞെടുക്കുക</div>
+        </div>
+
+        <div class="field" data-field="unit">
+          <label for="unit"><span class="num" id="unitNum">9</span>യൂണിറ്റ് <span class="req">*</span>
+            <span class="en">Unit</span></label>
+          <select id="unit" name="unit" required disabled></select>
+          <div class="err">യൂണിറ്റ് തിരഞ്ഞെടുക്കുക</div>
+        </div>
+
+        <div class="field" data-field="position">
+          <label for="position"><span class="num" id="posNum">10</span>സ്ഥാനം <span class="req">*</span>
+            <span class="en">Position</span></label>
+          <div id="positionHolder"></div>
+          <div class="hint" id="positionHint">സ്ഥാനം ഇല്ലെങ്കിൽ "ഇല്ല" എഴുതാം · If none, write "ഇല്ല"</div>
+          <div class="err">സ്ഥാനം നൽകുക (ഇല്ലെങ്കിൽ "ഇല്ല")</div>
+        </div>
+
+        <!-- spam trap: real people never see or fill this -->
+        <div class="hp" aria-hidden="true"><label>Website <input type="text" id="website" tabindex="-1" autocomplete="off"></label></div>
+
+        <button type="submit" class="btn block" id="submitBtn">സമർപ്പിക്കുക · Submit</button>
+      </form>
+
+      <div id="successBox" class="success hidden" aria-live="polite">
+        <div class="tick">✓</div>
+        <h2>രജിസ്ട്രേഷൻ പൂർത്തിയായി</h2>
+        <p>Registration submitted successfully. ജസാകല്ലാഹു ഖൈറൻ.</p>
+        <div class="summary" id="summary"></div>
+        <button class="btn ghost" id="againBtn" type="button">മറ്റൊരാളെ രജിസ്റ്റർ ചെയ്യുക · Register another</button>
+      </div>
+    </div>
+  </main>
+  <footer>ICF · Samastha Ulama Sammelanam</footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/hierarchy.js"></script>
+  <script src="js/positions.js"></script>
+  <script src="js/form.js"></script>
+</body>
+</html>
