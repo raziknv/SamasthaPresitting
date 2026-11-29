@@ -77,8 +77,8 @@
         </div>
 
         <div class="field" data-field="country">
-          <label for="country"><span class="num">6</span>ഐസിഎഫ് മെമ്പർഷിപ്പ് രാജ്യം <span class="req">*</span>
-            <span class="en">ICF membership country</span></label>
+          <label for="country"><span class="num" id="countryNum">6</span><span id="countryMl">രാജ്യം</span> <span class="req">*</span>
+            <span class="en" id="countryEn">Country</span></label>
           <select id="country" name="country" required></select>
           <div class="err">രാജ്യം തിരഞ്ഞെടുക്കുക</div>
         </div>
@@ -91,27 +91,27 @@
         </div>
 
         <div class="field" data-field="region">
-          <label for="region"><span class="num">7</span>റീജിയൻ <span class="req">*</span>
+          <label for="region"><span class="num" id="regionNum">7</span>റീജിയൻ <span class="req">*</span>
             <span class="en">Region</span></label>
           <select id="region" name="region" required disabled></select>
           <div class="err">റീജിയൻ തിരഞ്ഞെടുക്കുക</div>
         </div>
 
         <div class="field hidden" data-field="division" id="divisionWrap">
-          <label for="division"><span class="num">8</span>ഡിവിഷൻ <span class="req">*</span>
+          <label for="division"><span class="num" id="divNum">8</span>ഡിവിഷൻ <span class="req">*</span>
             <span class="en">Division</span></label>
           <select id="division" name="division"></select>
           <div class="err">ഡിവിഷൻ തിരഞ്ഞെടുക്കുക</div>
         </div>
 
-        <div class="field" data-field="unit">
+        <div class="field hidden" data-field="unit" id="unitWrap">
           <label for="unit"><span class="num" id="unitNum">9</span>യൂണിറ്റ് <span class="req">*</span>
             <span class="en">Unit</span></label>
           <select id="unit" name="unit" required disabled></select>
           <div class="err">യൂണിറ്റ് തിരഞ്ഞെടുക്കുക</div>
         </div>
 
-        <div class="field" data-field="position">
+        <div class="field hidden" data-field="position" id="positionWrap">
           <label for="position"><span class="num" id="posNum">10</span>സ്ഥാനം <span class="req">*</span>
             <span class="en">Position</span></label>
           <div id="positionHolder"></div>
