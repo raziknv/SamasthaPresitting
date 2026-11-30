@@ -109,3 +109,11 @@ input:focus, select:focus { outline: none; border-color: var(--green-2); box-sha
 .summary span:last-child { font-weight: 600; text-align: right; }
 
 footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 0 0 30px; }
+
+.mode-switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  background: var(--green-soft); border-radius: 9px; padding: 10px 12px; margin-bottom: 20px; font-size: .88rem; color: var(--green); }
+.lookup h2 { margin: 0 0 4px; color: var(--green); font-size: 1.2rem; }
+.lookup > .hint { margin: 0 0 16px; }
+.row-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.row-btns .btn { flex: 1 1 140px; }
+.alert.edit { background: #eef4ff; color: #1d3f8a; }
