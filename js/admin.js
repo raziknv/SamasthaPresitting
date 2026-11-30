@@ -19,6 +19,7 @@
     ["samastha_membership_no", "Membership No / മെമ്പർഷിപ്പ് നമ്പർ"],
     ["name", "Name / പേര്"],
     ["whatsapp", "WhatsApp / വാട്സ്ആപ്പ്"],
+    ["active_whatsapp", "Current WhatsApp / നിലവിലെ വാട്സ്ആപ്പ്"],
     ["mekhala", "Mekhala / മേഖല"],
     ["has_icf_membership", "ICF Membership? / ഐസിഎഫ് മെമ്പർഷിപ്പ്"],
     ["icf_membership_no", "ICF Membership No / ഐസിഎഫ് നമ്പർ"],
@@ -28,6 +29,7 @@
     ["division", "Division / ഡിവിഷൻ"],
     ["unit", "Unit / യൂണിറ്റ്"],
     ["position", "Position / സ്ഥാനം"],
+    ["updated_at", "Last edited by participant / തിരുത്തിയത്"],
   ];
 
   // ---------- auth ----------
@@ -160,7 +162,7 @@
       if (icf === "yes" && !r.has_icf_membership) return false;
       if (icf === "no" && r.has_icf_membership) return false;
       if (q) {
-        const hay = [r.samastha_membership_no, r.name, r.whatsapp, r.mekhala, r.icf_membership_no, r.unit, r.region, r.position]
+        const hay = [r.samastha_membership_no, r.name, r.whatsapp, r.active_whatsapp, r.mekhala, r.icf_membership_no, r.unit, r.region, r.position]
           .join(" ").toLowerCase();
         if (!hay.includes(q)) return false;
       }
@@ -180,9 +182,9 @@
     const tb = document.querySelector("#tbl tbody"); tb.innerHTML = "";
     view.slice(page * PAGE, page * PAGE + PAGE).forEach((r) => {
       const tr = document.createElement("tr");
-      const cells = [fmtDate(r.created_at), r.samastha_membership_no, r.name, r.whatsapp, r.mekhala,
+      const cells = [fmtDate(r.created_at) + (r.updated_at ? "  ✎ edited" : ""), r.samastha_membership_no, r.name, r.whatsapp, r.active_whatsapp || "", r.mekhala,
         r.has_icf_membership ? r.icf_membership_no : "—", r.country, r.chapter || "", r.region, r.division || "", r.unit, r.position];
-      cells.forEach((v, i) => { const td = document.createElement("td"); td.textContent = v ?? ""; if (i === 2 || i === 4) td.className = "wrap"; tr.append(td); });
+      cells.forEach((v, i) => { const td = document.createElement("td"); td.textContent = v ?? ""; if (i === 2 || i === 5) td.className = "wrap"; tr.append(td); });
       const td = document.createElement("td");
       const del = document.createElement("button"); del.className = "btn danger small del"; del.textContent = "Delete";
       del.addEventListener("click", () => remove(r));
@@ -220,7 +222,7 @@
 
     const header = ["#", ...COLS.map((c) => c[1])];
     const body = view.map((r, i) => [i + 1, ...COLS.map(([k]) =>
-      k === "created_at" ? fmtDate(r[k]) : k === "has_icf_membership" ? (r[k] ? "Yes / ഉണ്ട്" : "No / ഇല്ല") : (r[k] ?? ""))]);
+      (k === "created_at" || k === "updated_at") ? (r[k] ? fmtDate(r[k]) : "") : k === "has_icf_membership" ? (r[k] ? "Yes / ഉണ്ട്" : "No / ഇല്ല") : (r[k] ?? ""))]);
     const ws = XLSX.utils.aoa_to_sheet([header, ...body]);
     ws["!cols"] = header.map((h, i) => ({ wch: Math.min(40, Math.max(6, ...[h, ...body.map((b) => b[i])].map((v) => String(v).length))) + 2 }));
     ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: body.length, c: header.length - 1 } }) };
