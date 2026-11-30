@@ -23,7 +23,36 @@
         Setup pending: add your Supabase URL and anon key in <code>js/config.js</code>.
       </div>
 
+      <!-- Switch between new registration and editing -->
+      <div class="mode-switch" id="modeSwitch">
+        <span>നേരത്തെ രജിസ്റ്റർ ചെയ്തോ? തെറ്റ് തിരുത്താൻ · Already registered? Correct a mistake</span>
+        <button type="button" class="btn ghost small" id="openEditBtn">✎ തിരുത്തുക · Edit</button>
+      </div>
+
+      <!-- Look up an existing registration -->
+      <form id="lookupForm" class="lookup hidden" novalidate>
+        <h2>രജിസ്ട്രേഷൻ തിരുത്തുക · Edit your registration</h2>
+        <p class="hint">രജിസ്റ്റർ ചെയ്ത മെമ്പർഷിപ്പ് നമ്പറും വാട്സ്ആപ്പ് നമ്പറും നൽകുക · Enter the membership number and WhatsApp number you registered with.</p>
+        <div id="lookupError" class="alert error hidden" role="alert"></div>
+        <div class="field">
+          <label for="lk_membership">മെമ്പർഷിപ്പ് നമ്പർ <span class="en">Samastha membership number</span></label>
+          <input type="text" id="lk_membership" maxlength="50" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="lk_whatsapp">വാട്സ്ആപ്പ് നമ്പർ <span class="en">WhatsApp number given in the registration</span></label>
+          <input type="tel" id="lk_whatsapp" maxlength="25" inputmode="tel" placeholder="+91 9XXXXXXXXX">
+        </div>
+        <div class="row-btns">
+          <button type="submit" class="btn" id="lookupBtn">കണ്ടെത്തുക · Find</button>
+          <button type="button" class="btn ghost" id="cancelLookupBtn">റദ്ദാക്കുക · Cancel</button>
+        </div>
+      </form>
+
       <form id="regForm" novalidate>
+        <div id="editBanner" class="alert edit hidden">
+          ✎ നിങ്ങളുടെ രജിസ്ട്രേഷൻ തിരുത്തുന്നു — മാറ്റങ്ങൾ വരുത്തി "സേവ് ചെയ്യുക" അമർത്തുക.<br>
+          <small>You are editing your registration — make changes and press Save.</small>
+        </div>
         <div id="formError" class="alert error hidden" role="alert"></div>
 
         <div class="section-title">വ്യക്തി വിവരങ്ങൾ · Personal details</div>
@@ -48,6 +77,14 @@
           <input type="tel" id="whatsapp" name="whatsapp" maxlength="25" inputmode="tel" placeholder="+91 9XXXXXXXXX" autocomplete="tel" required>
           <div class="hint">കൺട്രി കോഡ് സഹിതം · Include country code</div>
           <div class="err">ശരിയായ വാട്സ്ആപ്പ് നമ്പർ നൽകുക (കൺട്രി കോഡ് സഹിതം)</div>
+        </div>
+
+        <div class="field" data-field="active_whatsapp">
+          <label for="active_whatsapp">നിലവിൽ ഉപയോഗിക്കുന്ന വാട്സ്ആപ്പ് നമ്പർ (മുകളിലെ നമ്പറിൽ നിന്ന് വ്യത്യസ്തമാണെങ്കിൽ മാത്രം)
+            <span class="en">Current WhatsApp number — only if different from the number above (optional)</span></label>
+          <input type="tel" id="active_whatsapp" name="active_whatsapp" maxlength="25" inputmode="tel" placeholder="+966 5XXXXXXXX">
+          <div class="hint">മുകളിലെ നമ്പർ തന്നെയാണ് ഇപ്പോഴും ഉപയോഗിക്കുന്നതെങ്കിൽ ഒഴിച്ചിടുക · Leave empty if you still use the number above</div>
+          <div class="err" id="activeWaErr">ശരിയായ വാട്സ്ആപ്പ് നമ്പർ നൽകുക (കൺട്രി കോഡ് സഹിതം)</div>
         </div>
 
         <div class="field" data-field="mekhala">
@@ -123,13 +160,16 @@
         <div class="hp" aria-hidden="true"><label>Website <input type="text" id="website" tabindex="-1" autocomplete="off"></label></div>
 
         <button type="submit" class="btn block" id="submitBtn">സമർപ്പിക്കുക · Submit</button>
+        <button type="button" class="btn ghost block hidden" id="cancelEditBtn" style="margin-top:10px">റദ്ദാക്കുക · Cancel editing</button>
       </form>
 
       <div id="successBox" class="success hidden" aria-live="polite">
         <div class="tick">✓</div>
-        <h2>രജിസ്ട്രേഷൻ പൂർത്തിയായി</h2>
-        <p>Registration submitted successfully. ജസാകല്ലാഹു ഖൈറൻ.</p>
+        <h2 id="successTitle">രജിസ്ട്രേഷൻ പൂർത്തിയായി</h2>
+        <p id="successText">Registration submitted successfully. ജസാകല്ലാഹു ഖൈറൻ.</p>
         <div class="summary" id="summary"></div>
+        <p class="hint">പിന്നീട് തിരുത്താൻ: ഈ പേജിലെ "തിരുത്തുക" ബട്ടൺ അമർത്തി മെമ്പർഷിപ്പ് നമ്പറും വാട്സ്ആപ്പ് നമ്പറും നൽകുക.<br>
+          To correct it later, press "Edit" on this page and enter your membership number and WhatsApp number.</p>
         <button class="btn ghost" id="againBtn" type="button">മറ്റൊരാളെ രജിസ്റ്റർ ചെയ്യുക · Register another</button>
       </div>
     </div>
