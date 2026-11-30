@@ -67,6 +67,44 @@ Share that link on WhatsApp. Admins open `.../admin.html`.
 
 ## How the form handles the organisation levels
 
+What the form asks depends on the answer to Q5 (ICF membership):
+
+| | ICF member: ഉണ്ട് (Yes) | Not a member: ഇല്ല (No) |
+|---|---|---|
+| ICF membership number | ✔ asked | – |
+| Country | ✔ asked | ✔ asked |
+| Chapter (Saudi) | ✔ asked | – (filled in automatically from the region) |
+| Region | ✔ asked | ✔ asked (Saudi: all regions, from every chapter) |
+| Division | ✔ asked, if the region has divisions | – |
+| Unit | ✔ asked | – |
+| Position | ✔ asked | – |
+
+The database enforces the same rule, so incomplete submissions are rejected.
+
+## Participants correcting their own registration
+
+At the top of the form there is a **✎ തിരുത്തുക · Edit** button. The participant enters:
+- their **Samastha membership number**, and
+- the **WhatsApp number** they registered with (Q3), or the "active" number if they gave one.
+
+If both match, the form opens with their saved details. They correct what they need to and press **Save changes**.
+- Phone numbers are matched on their **last 8 digits**, so `+91 98470 12345`, `919847012345` and `9847012345` all work.
+- The public still can't list or read registrations. One person's details are only shown to someone who types in both of that person's numbers.
+- The dashboard marks corrected entries with **✎ edited**, and the Excel export has a "Last edited by participant" column.
+
+## Database update scripts
+
+New setups only need `schema.sql`, which already contains everything below.
+If you set up the database earlier, run each update you **haven't run yet**, in order, in the SQL Editor:
+
+| Script | Adds |
+|---|---|
+| `update_001_non_member_fields.sql` | Non-members give only Country + Region |
+| `update_002_active_whatsapp.sql` | Optional "active WhatsApp number" question |
+| `update_003_participant_edit.sql` | Participants can edit their own registration |
+
+Running a script twice does no harm.
+
 - **Chapter** appears only when the chosen country has chapters (today, only Saudi: East / North / West).
 - **Division** appears only when the chosen region has divisions (Bahrain, Kuwait, Malaysia, Maldives and the UK have none). If a region has some units with a division and some without, the dropdown adds a "No division" choice.
 - Each Samastha membership number can be registered **only once**. A second attempt shows "already registered".
