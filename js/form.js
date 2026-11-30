@@ -173,12 +173,16 @@
   function collect() {
     const has = form.has_icf_membership.value;
     const phone = clean($("whatsapp").value);
+    const phone2 = clean($("active_whatsapp").value);
+    const digits2 = phone2.replace(/\D/g, "");
+    const badPhone = (p, d) => !/^\+?[\d\s\-()]+$/.test(p) || d.length < 8 || d.length > 15;
     const digits = phone.replace(/\D/g, "");
     const member = has === "yes";
     const data = {
       samastha_membership_no: clean($("samastha_membership_no").value),
       name: clean($("name").value),
       whatsapp: phone,
+      active_whatsapp: phone2 || null,
       mekhala: clean($("mekhala").value),
       has_icf_membership: member,
       icf_membership_no: member ? clean($("icf_membership_no").value) : null,
@@ -194,6 +198,7 @@
       setInvalid("samastha_membership_no", !data.samastha_membership_no),
       setInvalid("name", data.name.length < 2),
       setInvalid("whatsapp", !/^\+?[\d\s\-()]+$/.test(phone) || digits.length < 8 || digits.length > 15),
+      setInvalid("active_whatsapp", phone2 && (badPhone(phone2, digits2) || digits2 === digits)),
       setInvalid("mekhala", !data.mekhala),
       setInvalid("has_icf_membership", !has),
       setInvalid("icf_membership_no", member && !data.icf_membership_no),
@@ -204,6 +209,9 @@
       setInvalid("unit", member && !data.unit),
       setInvalid("position", member && (!data.position || data.position === "__other__")),
     ];
+    $("activeWaErr").textContent = phone2 && digits2 === digits
+      ? "ഇത് മുകളിലെ അതേ നമ്പർ ആണ് — ആവശ്യമില്ലെങ്കിൽ ഒഴിച്ചിടുക · Same as above, leave empty"
+      : "ശരിയായ വാട്സ്ആപ്പ് നമ്പർ നൽകുക (കൺട്രി കോഡ് സഹിതം)";
     return checks.every(Boolean) ? data : null;
   }
   form.addEventListener("input", (e) => {
@@ -234,29 +242,47 @@
 
     btn.disabled = true; btn.textContent = "സമർപ്പിക്കുന്നു… · Submitting…";
     try {
-      const { error } = await sb.from("sm_registrations").insert(data);
+      let error;
+      if (editKey) {
+        const res = await sb.rpc("sm_update_registration", {
+          p_membership: editKey.membership, p_whatsapp: editKey.whatsapp, p_data: data,
+        });
+        error = res.error;
+        if (!error && res.data !== true) {
+          showError("രജിസ്ട്രേഷൻ കണ്ടെത്താനായില്ല, വീണ്ടും ശ്രമിക്കുക. · Registration not found, please search again.");
+          return;
+        }
+      } else {
+        ({ error } = await sb.from("sm_registrations").insert(data));
+      }
       if (error) {
         if (error.code === "23505") {
-          showError("ഈ മെമ്പർഷിപ്പ് നമ്പർ ഉപയോഗിച്ച് ഇതിനകം രജിസ്റ്റർ ചെയ്തിട്ടുണ്ട്. · This membership number is already registered.");
+          showError("ഈ മെമ്പർഷിപ്പ് നമ്പർ ഉപയോഗിച്ച് ഇതിനകം രജിസ്റ്റർ ചെയ്തിട്ടുണ്ട്. തിരുത്താൻ മുകളിലെ \"തിരുത്തുക\" ബട്ടൺ ഉപയോഗിക്കുക. · This membership number is already registered. Use \"Edit\" at the top to correct it.");
           setInvalid("samastha_membership_no", true);
         } else {
           showError("സമർപ്പിക്കാൻ കഴിഞ്ഞില്ല, വീണ്ടും ശ്രമിക്കുക. · Could not submit, please try again. (" + error.message + ")");
         }
         return;
       }
-      showSuccess(data);
+      const wasEdit = !!editKey;
+      showSuccess(data, wasEdit);
     } catch (err) {
       showError("നെറ്റ്‌വർക്ക് പ്രശ്നം, വീണ്ടും ശ്രമിക്കുക. · Network problem, please try again.");
     } finally {
-      btn.disabled = false; btn.textContent = "സമർപ്പിക്കുക · Submit";
+      btn.disabled = false; setSubmitLabel();
     }
   });
 
-  function showSuccess(d) {
+  function showSuccess(d, edited) {
+    $("successTitle").textContent = edited ? "തിരുത്തലുകൾ സേവ് ചെയ്തു" : "രജിസ്ട്രേഷൻ പൂർത്തിയായി";
+    $("successText").textContent = edited ? "Your changes have been saved. ജസാകല്ലാഹു ഖൈറൻ." : "Registration submitted successfully. ജസാകല്ലാഹു ഖൈറൻ.";
+    setEditMode(null);
+    $("modeSwitch").classList.add("hidden");
     const rows = [
       ["മെമ്പർഷിപ്പ് നമ്പർ", d.samastha_membership_no],
       ["പേര്", d.name],
       ["വാട്സ്ആപ്പ്", d.whatsapp],
+      ["നിലവിലെ വാട്സ്ആപ്പ്", d.active_whatsapp],
       ["രാജ്യം", d.country + (d.chapter ? " · " + d.chapter : "")],
       ["റീജിയൻ", d.region + (d.division ? " · " + d.division : "")],
       ["ഐസിഎഫ് നമ്പർ", d.icf_membership_no],
@@ -276,13 +302,102 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  $("againBtn").addEventListener("click", () => {
+  // ---------- reset / edit mode ----------
+  let editKey = null; // { membership, whatsapp } while editing
+  function setSubmitLabel() {
+    btn.textContent = editKey ? "സേവ് ചെയ്യുക · Save changes" : "സമർപ്പിക്കുക · Submit";
+  }
+  function setEditMode(key) {
+    editKey = key;
+    $("editBanner").classList.toggle("hidden", !key);
+    $("cancelEditBtn").classList.toggle("hidden", !key);
+    setSubmitLabel();
+  }
+  function clearForm() {
     form.reset();
-    wrap.icfNo.classList.add("hidden");
+    form.querySelectorAll(".invalid").forEach((f) => f.classList.remove("invalid"));
+    errBox.classList.add("hidden");
     if (posOther && posSelect) posOther.classList.add("hidden");
     applyMembership();
+  }
+  function showNewForm() {
+    clearForm();
+    setEditMode(null);
     $("successBox").classList.add("hidden");
+    $("lookupForm").classList.add("hidden");
+    $("modeSwitch").classList.remove("hidden");
     form.classList.remove("hidden");
     window.scrollTo({ top: 0 });
+  }
+  $("againBtn").addEventListener("click", showNewForm);
+  $("cancelEditBtn").addEventListener("click", showNewForm);
+  $("cancelLookupBtn").addEventListener("click", showNewForm);
+
+  $("openEditBtn").addEventListener("click", () => {
+    form.classList.add("hidden");
+    $("modeSwitch").classList.add("hidden");
+    $("successBox").classList.add("hidden");
+    $("lookupError").classList.add("hidden");
+    $("lookupForm").classList.remove("hidden");
+    $("lk_membership").value = $("samastha_membership_no").value;
+    $("lk_whatsapp").value = $("whatsapp").value;
+    $("lk_membership").focus();
   });
+
+  $("lookupForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const lkErr = $("lookupError");
+    const membership = clean($("lk_membership").value);
+    const whatsapp = clean($("lk_whatsapp").value);
+    const fail = (m) => { lkErr.textContent = m; lkErr.classList.remove("hidden"); };
+    lkErr.classList.add("hidden");
+    if (!membership || whatsapp.replace(/\D/g, "").length < 8) return fail("മെമ്പർഷിപ്പ് നമ്പറും വാട്സ്ആപ്പ് നമ്പറും നൽകുക · Enter both numbers.");
+    if (!sb) return fail("Form is not connected to the database yet (js/config.js).");
+    const b = $("lookupBtn"); b.disabled = true;
+    try {
+      const { data, error } = await sb.rpc("sm_find_registration", { p_membership: membership, p_whatsapp: whatsapp });
+      if (error) return fail("തിരയാൻ കഴിഞ്ഞില്ല, വീണ്ടും ശ്രമിക്കുക · Could not search, try again. (" + error.message + ")");
+      const rec = Array.isArray(data) ? data[0] : data;
+      if (!rec) return fail("ഈ നമ്പറുകളിൽ രജിസ്ട്രേഷൻ കണ്ടെത്തിയില്ല. നമ്പറുകൾ പരിശോധിക്കുക. · No registration found with these numbers. Please check them.");
+      clearForm();
+      prefill(rec);
+      setEditMode({ membership, whatsapp });
+      $("lookupForm").classList.add("hidden");
+      form.classList.remove("hidden");
+      window.scrollTo({ top: 0 });
+    } catch (err) {
+      fail("നെറ്റ്‌വർക്ക് പ്രശ്നം, വീണ്ടും ശ്രമിക്കുക · Network problem, please try again.");
+    } finally {
+      b.disabled = false;
+    }
+  });
+
+  // Put a saved registration back into the form
+  function prefill(r) {
+    $("samastha_membership_no").value = r.samastha_membership_no || "";
+    $("name").value = r.name || "";
+    $("whatsapp").value = r.whatsapp || "";
+    $("active_whatsapp").value = r.active_whatsapp || "";
+    $("mekhala").value = r.mekhala || "";
+    form.querySelector(`input[name="has_icf_membership"][value="${r.has_icf_membership ? "yes" : "no"}"]`).checked = true;
+    $("icf_membership_no").value = r.icf_membership_no || "";
+    el.region.value = "";
+    applyMembership();
+
+    el.country.value = r.country || ""; onCountry();
+    if (shown(wrap.chapter)) { el.chapter.value = r.chapter || ""; onChapter(); }
+    el.region.value = r.region || ""; onRegion();
+    if (shown(wrap.division)) { el.division.value = r.division || "__none__"; onDivision(); }
+    if (r.has_icf_membership) {
+      el.unit.value = r.unit || "";
+      const p = r.position || "";
+      if (posSelect) {
+        if ([...posSelect.options].some((o) => o.value === p && p)) posSelect.value = p;
+        else if (p) { posSelect.value = "__other__"; posOther.value = p; posOther.classList.remove("hidden"); }
+      } else {
+        posOther.value = p;
+      }
+    }
+    renumber();
+  }
 })();
